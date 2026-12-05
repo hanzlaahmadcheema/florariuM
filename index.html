@@ -102,7 +102,7 @@ function software(m,eye,w,h){
  for(let j=0;j<proj.length;j+=18){let ax=proj[j],ay=proj[j+1],bx=proj[j+6],by=proj[j+7],cx=proj[j+12],cy=proj[j+13],den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(den)<.0001)continue;let minx=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxx=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx))),miny=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxy=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));for(let y=miny;y<=maxy;y++)for(let x=minx;x<=maxx;x++){let a=((by-cy)*(x+.5-cx)+(cx-bx)*(y+.5-cy))/den,b=((cy-ay)*(x+.5-cx)+(ax-cx)*(y+.5-cy))/den,c=1-a-b;if(a<-.00001||b<-.00001||c<-.00001)continue;let z=a*proj[j+2]+b*proj[j+8]+c*proj[j+14],i=y*w+x;if(z>=depth[i])continue;depth[i]=z;let k=i*4;pixels[k]=a*proj[j+3]+b*proj[j+9]+c*proj[j+15];pixels[k+1]=a*proj[j+4]+b*proj[j+10]+c*proj[j+16];pixels[k+2]=a*proj[j+5]+b*proj[j+11]+c*proj[j+17];pixels[k+3]=255;}}
  ctx.putImageData(img,0,0);
 }
-function frame(ms){if(!gl&&ms-previous<32){requestAnimationFrame(frame);return;}previous=ms;if(window.florariumStudioTick)studioVisual=window.florariumStudioTick(ms);let dt=Math.min(.10,(ms-last)/1000||.016);last=ms;if(auto)goalA+=dt*.32;let blend=1-Math.exp(-dt*12);a+=(goalA-a)*blend;h+=(goalH-h)*blend;let dpr=Math.min(gl?3:1.75,devicePixelRatio||1),w=Math.max(1,Math.round(cv.clientWidth*dpr)),hh=Math.max(1,Math.round(cv.clientHeight*dpr));if(cv.width!==w||cv.height!==hh){cv.width=w;cv.height=hh;}let aspect=w/hh,dist=zoom*8.5*Math.max(1,.88/aspect),target=[0,studioVisual.composition?-.15:species[selected].name==='Water lily'?.85:.16,0],eye=[dist*Math.cos(h)*Math.sin(a),target[1]+dist*Math.sin(h),dist*Math.cos(h)*Math.cos(a)],f=1/Math.tan(.64/2),near=.1,far=50,p=[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0],m=multiply(p,view(eye,target));if(gl){gl.viewport(0,0,w,hh);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(vp,false,m);gl.uniform3fv(eyeLoc,eye);gl.uniform1f(bloomLoc,studioVisual.growth);gl.uniform1f(windLoc,studioVisual.wind);gl.uniform3fv(lightDirLoc,studioVisual.light);gl.uniform3fv(lightTintLoc,studioVisual.color);gl.drawArrays(gl.TRIANGLES,0,count);}else software(m,eye,w,hh);if(window.florariumStudioCapture)window.florariumStudioCapture();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+function frame(ms){if(!gl&&ms-previous<32){requestAnimationFrame(frame);return;}previous=ms;if(window.florariumStudioTick)studioVisual=window.florariumStudioTick(ms);let dt=Math.min(.10,(ms-last)/1000||.016);last=ms;if(auto)goalA+=dt*.32;let blend=1-Math.exp(-dt*12);a+=(goalA-a)*blend;h+=(goalH-h)*blend;let dpr=Math.min(gl?3:1.75,devicePixelRatio||1),w=Math.max(1,Math.round(cv.clientWidth*dpr)),hh=Math.max(1,Math.round(cv.clientHeight*dpr));if(cv.width!==w||cv.height!==hh){cv.width=w;cv.height=hh;}let aspect=w/hh,fit=studioVisual.fit,dist=fit?zoom*Math.max(3.5,fit.radius/Math.sin(Math.atan(Math.tan(.32)*Math.min(1,aspect)))*1.12):zoom*8.5*Math.max(1,.88/aspect),target=fit?fit.center:[0,studioVisual.composition?-.15:species[selected].name==='Water lily'?.85:.16,0],eye=[dist*Math.cos(h)*Math.sin(a),target[1]+dist*Math.sin(h),dist*Math.cos(h)*Math.cos(a)],f=1/Math.tan(.64/2),near=.1,far=50,p=[f/aspect,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0],m=multiply(p,view(eye,target));if(gl){gl.viewport(0,0,w,hh);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniformMatrix4fv(vp,false,m);gl.uniform3fv(eyeLoc,eye);gl.uniform1f(bloomLoc,studioVisual.growth);gl.uniform1f(windLoc,studioVisual.wind);gl.uniform3fv(lightDirLoc,studioVisual.light);gl.uniform3fv(lightTintLoc,studioVisual.color);gl.drawArrays(gl.TRIANGLES,0,count);}else software(m,eye,w,hh);if(window.florariumStudioCapture)window.florariumStudioCapture();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 document.getElementById('in').onclick=()=>zoom=Math.max(.69,zoom-.11);document.getElementById('out').onclick=()=>zoom=Math.min(1.8,zoom+.11);
 
 function initCreativeStudio(){
@@ -124,7 +124,132 @@ const cleanText=(v,max)=>typeof v==='string'?v.slice(0,max):'';
 function normalizeItem(o,i=0){if(!o||typeof o!=='object')return null;const id=Number.isInteger(o.id)&&o.id>=0&&o.id<species.length?o.id:-1;if(id<0)return null;return {id,color:safeColor(o.color,species[id].tip),height:safeNum(o.height,.65,1.35,1),x:safeNum(o.x,-1.6,1.6,0),z:safeNum(o.z,-1.6,1.6,0),angle:safeNum(o.angle,-3.15,3.15,0),size:safeNum(o.size,.65,1.15,1)}}
 function setMesh(array){count=array.length/9;if(gl){gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,array,gl.STATIC_DRAW);}else mesh=array;}
 function buildPart(item,compact){let key=item.id+'|'+item.color+'|'+compact;if(partCache.has(key))return partCache.get(key).slice();data=[];if(compact)surface=(fn,col,u=45,w=24)=>origSurface(fn,col,Math.max(7,Math.round(u*.55)),Math.max(5,Math.round(w*.55)));try{let spec=species[item.id],tip=item.color,base=tip===spec.tip?spec.base:'#'+rgb(tip).map(x=>Math.round(x*.49*255).toString(16).padStart(2,'0')).join('');generateV2({...spec,tip,base});let result=new Float32Array(data);if(partCache.size>=12)partCache.delete(partCache.keys().next().value);partCache.set(key,result);return result.slice();}finally{surface=origSurface;data=[]}}
-function renderComposition(){const isGarden=mode==='garden'||(mode==='gift'&&shared),parts=[];let scale=isGarden?.55:.54;
+
+/* A bouquet uses cut inflorescences, not miniature potted plants.
+   All distances are measured from the actual rotated mesh. */
+const cutCache=new Map();let bouquetFit=null, bouquetLayout=[];
+function cutFlower(item){
+ const key=item.id+'|'+item.color+'|'+(gl?'gl':'cpu');
+ if(cutCache.has(key))return cutCache.get(key);
+ const spec=species[item.id],N=spec.name,T=spec.type,pend=N==='Wisteria'||N==="Angel's trumpet";
+ const saved={surface,foliage,pad,leaf,compound,line};
+ let low=.18,anchor=[0,.98,0];
+ if(T==='spike'||T==='bells'){low=N==='Lavender'?.28:-.82;anchor=[0,low+.08,0];}
+ if(T==='orchid'){low=-.67;anchor=[0,-.57,0];}
+ if(T==='cluster'){low=N==='Allium'?-.33:.05;anchor=[0,low+.08,0];}
+ if(N==='Tiger lily'){low=-.85;}
+ if(N==='Hellebore'){low=-.38;}
+ if(N==='Cyclamen'){low=.38;anchor=[0,.7,.19];}
+ if(N==='Anthurium'||N==='Calla lily'){low=.23;anchor=[0,.76,0];}
+ if(N==='Lotus'||N==='Water lily'){low=.79;anchor=[0,.96,0];}
+ if(N==='Wisteria'){low=-2.5;anchor=[0,1.65,0];}
+ if(N==="Angel's trumpet"){low=-2.5;anchor=[-.22,1.68,0];}
+ data=[];
+ try{
+  foliage=()=>{};pad=()=>{};
+  if(pend){leaf=()=>{};compound=()=>{};if(N==="Angel's trumpet")line=(a,b,...rest)=>{if(!(a[1]<-1.5&&b[1]>1.5))saved.line(a,b,...rest);};}
+  surface=(fn,col,u=45,w=24)=>saved.surface(fn,col,Math.max(8,Math.round(u*.72)),Math.max(6,Math.round(w*.72)));
+  let tip=item.color,base=tip===spec.tip?spec.base:'#'+rgb(tip).map(x=>Math.round(x*.49*255).toString(16).padStart(2,'0')).join('');
+  generateV2({...spec,tip,base});
+  // Keep complete triangles at the cut plane; no clipping of the blossom.
+  let n=0;for(let i=0;i<data.length;i+=27){if(Math.max(data[i+1],data[i+10],data[i+19])>=low){for(let j=0;j<27;j++)data[n++]=data[i+j];}}
+  data.length=n;
+  if(!n)throw Error('Empty cut flower: '+N);
+  let arr=new Float32Array(data),min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<arr.length;i+=9)for(let k=0;k<3;k++){min[k]=Math.min(min[k],arr[i+k]);max[k]=Math.max(max[k],arr[i+k]);}
+  let result={arr,min,max,anchor};
+  if(cutCache.size>=9)cutCache.delete(cutCache.keys().next().value);
+  cutCache.set(key,result);return result;
+ }finally{({surface,foliage,pad,leaf,compound,line}=saved);data=[];}
+}
+function prepareBouquetHead(item,angle,isCenter,n){
+ const cut=cutFlower(item),raw=cut.arr;
+ const horizontal=Math.max(cut.max[0]-cut.min[0],cut.max[2]-cut.min[2],.20),vertical=cut.max[1]-cut.min[1];
+ // A sunflower remains broad, a lavender sprig remains narrow, and tall
+ // flowering spikes are not stretched or squashed to match round blooms.
+ const scale=Math.min(.54,1.30/horizontal,1.60/Math.max(vertical,.15))*item.size;
+ const tilt=isCenter||n===1?0:.16,ct=Math.cos(tilt),st=Math.sin(tilt),ca=Math.cos(item.angle),sa=Math.sin(item.angle),dx=Math.cos(angle),dz=Math.sin(angle);
+ const transform=(x,y,z)=>{let xx=x*ca-z*sa,zz=x*sa+z*ca,q=xx*dx+zz*dz,perp=-xx*dz+zz*dx,rad=q*ct+y*st,yy=y*ct-q*st;return [rad*dx-perp*dz,yy,rad*dz+perp*dx];};
+ let arr=new Float32Array(raw.length),mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<raw.length;i+=9){let p=transform((raw[i]-cut.anchor[0])*scale,(raw[i+1]-cut.anchor[1])*scale,(raw[i+2]-cut.anchor[2])*scale),normal=transform(raw[i+3],raw[i+4],raw[i+5]);for(let k=0;k<3;k++){arr[i+k]=p[k];arr[i+3+k]=normal[k];arr[i+6+k]=raw[i+6+k];mn[k]=Math.min(mn[k],p[k]);mx[k]=Math.max(mx[k],p[k]);}}
+ const cx=(mn[0]+mx[0])*.5,cz=(mn[2]+mx[2])*.5;let radius=0;
+ for(let i=0;i<arr.length;i+=9){arr[i]-=cx;arr[i+2]-=cz;radius=Math.max(radius,Math.hypot(arr[i],arr[i+2]));}
+ // Measure the full horizontal projection, not just an assumed petal count.
+ return {arr,radius:Math.max(.10,radius),cx,cz,minY:mn[1],maxY:mx[1],angle,isCenter,item,x:0,z:0};
+}
+function packBouquet(heads){
+ const n=heads.length,gap=.075;if(!n)return heads;
+ const center=n>=5?heads[0]:null,ring=center?heads.slice(1):heads;
+ if(ring.length===1){ring[0].x=0;ring[0].z=0;}
+ else{
+  let R=0;
+  if(center)for(let h of ring)R=Math.max(R,center.radius+h.radius+gap);
+  for(let i=0;i<ring.length;i++)for(let j=i+1;j<ring.length;j++){let d=2*Math.abs(Math.sin((ring[i].angle-ring[j].angle)*.5));R=Math.max(R,(ring[i].radius+ring[j].radius+gap)/Math.max(.001,d));}
+  for(let h of ring){h.x=R*Math.cos(h.angle);h.z=R*Math.sin(h.angle);}
+ }
+ // Position sliders act as preferences, never permission to intersect.
+ for(let h of heads){h.x+=h.item.x*.32;h.z+=h.item.z*.32;}
+ for(let pass=0;pass<64;pass++){let moved=false;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){let a=heads[i],b=heads[j],x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z),need=a.radius+b.radius+gap;if(d>=need-1e-6)continue;let ang=(i*2.39996+j*.87),ux=d>1e-6?x/d:Math.cos(ang),uz=d>1e-6?z/d:Math.sin(ang),push=(need-d)*.51;a.x-=ux*push;a.z-=uz*push;b.x+=ux*push;b.z+=uz*push;moved=true;}if(!moved)break;
+ }
+ // A final uniform expansion makes the clearance invariant deterministic
+ // even when the user drags every preferred position to the same place.
+ let expand=1;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){let a=heads[i],b=heads[j];expand=Math.max(expand,(a.radius+b.radius+gap)/Math.max(1e-9,Math.hypot(a.x-b.x,a.z-b.z)));}
+ if(expand>1)for(let h of heads){h.x*=expand*1.00001;h.z*=expand*1.00001;}
+ if(n>1){let left=Infinity,right=-Infinity,front=Infinity,back=-Infinity;for(let h of heads){left=Math.min(left,h.x-h.radius);right=Math.max(right,h.x+h.radius);front=Math.min(front,h.z-h.radius);back=Math.max(back,h.z+h.radius);}let x=(left+right)*.5,z=(front+back)*.5;for(let h of heads){h.x-=x;h.z-=z;}}
+ return heads;
+}
+function renderBouquet(){
+ let n=items.length,hasCenter=n>=5,ringCount=hasCenter?n-1:n,heads=items.map((item,i)=>prepareBouquetHead(item,hasCenter&&i===0?0:((i-(hasCenter?1:0))/Math.max(1,ringCount))*TAU+.32,hasCenter&&i===0,n));
+ packBouquet(heads);let parts=[],paths=[],maxSpread=0;
+ for(let i=0;i<heads.length;i++){
+  let h=heads[i],item=h.item,arr=h.arr;
+  // Put the entire blossom above the wrap and raise the focal bloom.
+  const floor=.28+(h.isCenter?.30:0)+(item.height-1)*.47+.045*Math.sin(i*2.39996),y=floor-h.minY;
+  for(let j=0;j<arr.length;j+=9){arr[j]+=h.x;arr[j+1]+=y;arr[j+2]+=h.z;}
+  parts.push(arr);
+  const end=[h.x-h.cx,y,h.z-h.cz],ang=i*2.39996,base=[.045*Math.cos(ang),-1.76,.045*Math.sin(ang)],tie=[.095*Math.cos(ang),-1.13,.095*Math.sin(ang)];
+  // The stem leaves the binding point, then fans out to its own head.
+  const path=t=>{if(t<.27)return mix(base,tie,t/.27);let u=(t-.27)/.73,f=u*u*(3-2*u);return [tie[0]+(end[0]-tie[0])*f,tie[1]+(end[1]-tie[1])*u,tie[2]+(end[2]-tie[2])*f];};
+  paths.push(path);maxSpread=Math.max(maxSpread,Math.hypot(end[0],end[2]));
+  h.floor=floor;h.top=y+h.maxY;
+ }
+ data=[];
+ for(let i=0;i<paths.length;i++){let p=paths[i],ang=heads[i].angle;
+  tube(p,t=>.028-.010*t,[.19,.34,.14],35);
+  // A couple of restrained cut-stem leaves, below the blossoms.
+  let t=.60+(i%3)*.055,org=p(t);if(org[1]<heads[i].floor-.06)leaf(org,ang+.35,.34,.105,.12,'plain');
+  if(i%2===0){let q=p(.78);if(q[1]<heads[i].floor-.09)leaf(q,ang-1.05,.28,.085,.10,'plain');}
+ }
+ if(wrap!=='none'&&n){
+  let col=rgb(wrap==='kraft'?'#ba966b':wrap==='ivory'?'#f3e4cf':'#e5abb8'),rc=rgb(ribbon);
+  let rim=.35+maxSpread*.60;
+  // Double-sided overlapping sheets with a narrow waist and folded edges.
+  for(let k=0;k<2;k++){
+   let phase=k*2.1;
+   surface((t,u)=>{let ang=TAU*u+phase,r=(.13+.035*k)+(rim-.13)*(t*t*.82+.18*t)+.026*Math.sin(5*ang+phase)*t*t;let y=-1.59+1.58*t+(.07+.025*k)*Math.sin(3*ang+phase)*t*t;return [r*Math.cos(ang),y,r*Math.sin(ang)];},(t,u)=>col.map(v=>Math.min(1,v*(.81+.14*t+.035*Math.sin(u*TAU*5+phase))+(k?.045:0))),34,76);
+  }
+  surface((t,u)=>{let a=TAU*u,r=.205+.012*Math.sin(PI*t);return [r*Math.cos(a),-1.15+.105*t,r*Math.sin(a)]},()=>rc,7,50);
+  // Two ribbon loops and hanging tails at the waist, not floating through blooms.
+  for(let sign of [-1,1]){
+   surface((t,u)=>{let a=TAU*t;return [sign*(.035+.17*(1-Math.cos(a))),-1.10+.085*Math.sin(a)+(u-.5)*.071,.21+.055*Math.sin(a)]},()=>rc,32,6);
+   surface((t,u)=>[sign*(.055+.16*t)+(u-.5)*.072,-1.12-.38*t+.025*Math.sin(t*PI),.22+.055*Math.sin(t*PI)],(t,u)=>rc.map(v=>v*(.91+.09*t)),22,7);
+  }
+ }
+ if(data.length)parts.push(new Float32Array(data));data=[];
+ let total=parts.reduce((sum,p)=>sum+p.length,0),all=new Float32Array(total),off=0,mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
+ for(let p of parts){all.set(p,off);off+=p.length;for(let i=0;i<p.length;i+=9)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],p[i+k]);mx[k]=Math.max(mx[k],p[i+k]);}}
+ setMesh(all);
+ if(total){let center=mn.map((v,k)=>(v+mx[k])*.5);let radius=0;for(let i=0;i<all.length;i+=9)radius=Math.max(radius,Math.hypot(all[i]-center[0],all[i+1]-center[1],all[i+2]-center[2]));bouquetFit={center,radius};}else bouquetFit=null;
+ bouquetLayout=heads.map(h=>({x:h.x,z:h.z,radius:h.radius,floor:h.floor,top:h.top}));
+ $('name').textContent='Your bouquet';$('family').textContent='Made by you';$('target').textContent=n+' flower'+(n===1?'':'s')+' · automatically spaced';
+}
+function renderComposition(){
+ if(mode==='garden'||(mode==='gift'&&shared)){bouquetFit=null;renderGardenComposition();}
+ else renderBouquet();
+}
+
+function renderGardenComposition(){const isGarden=mode==='garden'||(mode==='gift'&&shared),parts=[];let scale=isGarden?.55:.54;
 for(let item of items){let arr=buildPart(item,true),ca=Math.cos(item.angle),sa=Math.sin(item.angle),stretch=item.height,sz=item.size;for(let i=0;i<arr.length;i+=9){let x=arr[i]*scale*sz,z=arr[i+2]*scale*sz,y=(arr[i+1]+1.75)*scale*stretch*sz;let spread=isGarden?1:Math.min(1,.18+y*.50);arr[i]=(x*ca-z*sa)+item.x*spread;arr[i+1]=y-1.45;arr[i+2]=(x*sa+z*ca)+item.z*spread;let nx=arr[i+3],nz=arr[i+5],ny=arr[i+4]/stretch,nn=Math.hypot(nx,ny,nz)||1;arr[i+3]=(nx*ca-nz*sa)/nn;arr[i+4]=ny/nn;arr[i+5]=(nx*sa+nz*ca)/nn;}parts.push(arr);}
 data=[];if(isGarden){surface((t,u)=>{let ang=u*TAU;return [2.3*t*Math.cos(ang),-1.51,1.65*t*Math.sin(ang)]},()=>[.24,.31,.16],14,60);surface((t,u)=>{let ang=u*TAU;return [2.3*Math.cos(ang),-1.51-.13*t,1.65*Math.sin(ang)]},()=>[.26,.19,.13],4,60);}else if(wrap!=='none'){let col=rgb(wrap==='kraft'?'#ba966b':wrap==='ivory'?'#f3e4cf':'#e5abb8');surface((t,u)=>{let ang=TAU*u,r=.12+.68*t;return [r*Math.cos(ang),-1.55+1.14*t+.13*t*Math.sin(3*ang),r*Math.sin(ang)]},(t,u)=>col.map(v=>v*(.8+.2*t)),30,64);let rc=rgb(ribbon);surface((t,u)=>{let ang=TAU*u,r=.31+.015*Math.sin(t*PI);return [r*Math.cos(ang),-1.13+t*.12,r*Math.sin(ang)]},()=>rc,5,45);for(let sign of [-1,1])surface((t,u)=>{let ang=t*TAU;return [sign*(.10+.36*(1-Math.cos(ang))),-1.06+.22*Math.sin(ang)+(u-.5)*.12,.32+.05*Math.sin(ang)]},()=>rc,30,5);}
 if(data.length)parts.push(new Float32Array(data));data=[];let total=parts.reduce((n,p)=>n+p.length,0),all=new Float32Array(total),off=0;for(let p of parts){all.set(p,off);off+=p.length;}setMesh(all);$('name').textContent=isGarden?'Your little garden':'Your bouquet';$('family').textContent=isGarden?'A garden to share':'Made by you';$('target').textContent=items.length+' flower'+(items.length===1?'':'s');}
@@ -138,16 +263,16 @@ function fillPanel(html){panel.hidden=false;main.classList.add('studio-open');pa
 function field(label,id,type='text',max=80){return '<label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" maxlength="'+max+'">'}
 function wireMessage(){for(let [id,val,set] of [['recipient',recipient,v=>recipient=v.slice(0,80)],['sender',sender,v=>sender=v.slice(0,80)],['message',message,v=>message=v.slice(0,500)]]){let el=$(id);if(el){el.value=val;el.oninput=()=>set(el.value);}}}
 function msgFields(){return field('To (optional)','recipient')+field('From (optional)','sender')+'<label for="message">A message to reveal</label><textarea id="message" maxlength="500" placeholder="Write something only you can say…"></textarea><p class="hint">Links contain your message in readable form. Anyone with the link can read it; do not include private information.</p>';}
-function addItem(){if(items.length>=limit){status('This arrangement supports up to '+limit+' flowers.');return;}let k=items.length,ang=k*2.4;items.push(normalizeItem({id:selected,x:k?Math.cos(ang)*(mode==='garden'?1.15:.84):0,z:k?Math.sin(ang)*(mode==='garden'?1.15:.84):0,angle:ang%6.28-3.14,height:1-(k%3)*.10}));active=k;renderComposition();showComposition();saveGarden();}
+function addItem(){if(items.length>=limit){status('This arrangement supports up to '+limit+' flowers.');return;}let k=items.length,ang=k*2.4;items.push(normalizeItem({id:selected,x:k&&mode==='garden'?Math.cos(ang)*1.15:0,z:k&&mode==='garden'?Math.sin(ang)*1.15:0,angle:ang%6.28-3.14,height:1-(k%3)*.10}));active=k;renderComposition();showComposition();saveGarden();}
 function saveGarden(){if(mode==='garden')try{localStorage.setItem('florariuM-garden-v1',JSON.stringify(items));}catch(e){}}
 function loadGarden(){try{let v=JSON.parse(localStorage.getItem('florariuM-garden-v1')||'[]');return Array.isArray(v)?v.slice(0,limit).map(normalizeItem).filter(Boolean):[];}catch(e){return [];}}
 let dragging=-1;
-function showComposition(){let garden=mode==='garden';fillPanel('<h2>'+(garden?'Plant a little garden':'Build a bouquet')+'</h2><p>Choose a flower in the catalog, then add it to your '+(garden?'garden':'bouquet')+'. Drag the rows to reorder; use the controls to arrange each flower in 3D.</p><button class="primary" id="add-flower">+ Add selected flower</button><small id="selected-label"></small><div class="studio-list" id="arrangement"></div><div id="item-controls"></div>'+(garden?'':'<label for="wrap">Wrapping</label><select id="wrap"><option value="kraft">Kraft paper</option><option value="ivory">Ivory paper</option><option value="pink">Blush paper</option><option value="none">No wrapping</option></select><label for="ribbon">Ribbon color</label><input type="color" id="ribbon">')+'<hr>'+msgFields()+'<button class="primary" id="share-arrangement">'+(garden?'Share garden to add to':'Send this bouquet')+'</button><button id="clear-arrangement" class="danger">Clear</button><p class="hint">'+(garden?'Your garden is saved on this device. A friend can open your shared copy, add flowers and send a new link back. No live sync.':'Your bouquet opens in an interactive gift view.')+'</p>');
+function showComposition(){let garden=mode==='garden';fillPanel('<h2>'+(garden?'Plant a little garden':'Build a bouquet')+'</h2><p>Choose a flower in the catalog, then add it to your '+(garden?'garden':'bouquet')+'. '+(garden?'Drag rows to reorder and adjust each plant.':'Flowers automatically make room for each other. Drag rows to reorder; the first flower becomes the focal bloom in larger bouquets.')+'</p><button class="primary" id="add-flower">+ Add selected flower</button><small id="selected-label"></small><div class="studio-list" id="arrangement"></div><div id="item-controls"></div>'+(garden?'':'<label for="wrap">Wrapping</label><select id="wrap"><option value="kraft">Kraft paper</option><option value="ivory">Ivory paper</option><option value="pink">Blush paper</option><option value="none">No wrapping</option></select><label for="ribbon">Ribbon color</label><input type="color" id="ribbon">')+'<hr>'+msgFields()+'<button class="primary" id="share-arrangement">'+(garden?'Share garden to add to':'Send this bouquet')+'</button><button id="clear-arrangement" class="danger">Clear</button><p class="hint">'+(garden?'Your garden is saved on this device. A friend can open your shared copy, add flowers and send a new link back. No live sync.':'Your bouquet opens in an interactive gift view.')+'</p>');
 $('selected-label').textContent=' '+species[selected].name+' · '+items.length+'/'+limit;
 button('add-flower',addItem);button('clear-arrangement',()=>{items=[];active=0;renderComposition();showComposition();saveGarden();});
 const list=$('arrangement');items.forEach((item,i)=>{let row=document.createElement('div');row.className='studio-item'+(i===active?' active':'');row.draggable=true;let sw=document.createElement('i');sw.style.background=item.color;let label=document.createElement('span');label.textContent=species[item.id].name;let choose=document.createElement('button');choose.textContent='Edit';choose.onclick=()=>{active=i;showComposition()};let remove=document.createElement('button');remove.textContent='×';remove.setAttribute('aria-label','Remove '+species[item.id].name);remove.onclick=()=>{items.splice(i,1);active=Math.max(0,Math.min(active,items.length-1));renderComposition();showComposition();saveGarden()};row.append(sw,label,choose,remove);row.ondragstart=e=>{dragging=i;e.dataTransfer.setData('text/plain',String(i))};row.ondragover=e=>e.preventDefault();row.ondrop=e=>{e.preventDefault();if(dragging>=0&&dragging<items.length){let [it]=items.splice(dragging,1);items.splice(i,0,it);active=i;dragging=-1;renderComposition();showComposition();saveGarden()}};row.ondragend=()=>dragging=-1;list.append(row);});
-if(items[active]){let item=items[active];$('item-controls').innerHTML='<label for="petal-color">Petal color</label><input id="petal-color" type="color"><label for="stem-length">Stem height</label><input id="stem-length" type="range" min=".65" max="1.35" step=".05"><label for="item-x">Position left / right</label><input id="item-x" type="range" min="-1.6" max="1.6" step=".1"><label for="item-z">Position front / back</label><input id="item-z" type="range" min="-1.6" max="1.6" step=".1"><label for="item-angle">Turn flower</label><input id="item-angle" type="range" min="-3.14" max="3.14" step=".1"><label for="item-size">Flower size</label><input id="item-size" type="range" min=".65" max="1.15" step=".05">';let pending=0;for(let [id,key] of [['petal-color','color'],['stem-length','height'],['item-x','x'],['item-z','z'],['item-angle','angle'],['item-size','size']]){let el=$(id);el.value=item[key];el.oninput=()=>{item[key]=key==='color'?el.value:+el.value;clearTimeout(pending);pending=setTimeout(()=>{if(mode==='bouquet'||mode==='garden'){renderComposition();saveGarden();}},100)};}}
-if(!garden){$('wrap').value=wrap;control('wrap',v=>{wrap=v;renderComposition()});$('ribbon').value=ribbon;control('ribbon',v=>{ribbon=v;renderComposition()});}wireMessage();button('share-arrangement',()=>{if(!items.length){status('Add at least one flower first.');return;}share({kind:garden?'garden':'bouquet',items,wrap,ribbon,message,recipient,sender});});}
+if(items[active]){let item=items[active];$('item-controls').innerHTML='<label for="petal-color">Petal color</label><input id="petal-color" type="color"><label for="stem-length">Stem height</label><input id="stem-length" type="range" min=".65" max="1.35" step=".05"><label for="item-x">Preferred position left / right</label><input id="item-x" type="range" min="-1.6" max="1.6" step=".1"><label for="item-z">Preferred position front / back</label><input id="item-z" type="range" min="-1.6" max="1.6" step=".1"><label for="item-angle">Turn flower</label><input id="item-angle" type="range" min="-3.14" max="3.14" step=".1"><label for="item-size">Flower size</label><input id="item-size" type="range" min=".65" max="1.15" step=".05">';let pending=0;for(let [id,key] of [['petal-color','color'],['stem-length','height'],['item-x','x'],['item-z','z'],['item-angle','angle'],['item-size','size']]){let el=$(id);el.value=item[key];el.oninput=()=>{item[key]=key==='color'?el.value:+el.value;clearTimeout(pending);pending=setTimeout(()=>{if(mode==='bouquet'||mode==='garden'){renderComposition();saveGarden();}},100)};}}
+if(!garden){let resetLayout=document.createElement('button');resetLayout.textContent='Auto arrange';resetLayout.onclick=()=>{items.forEach(it=>{it.x=it.z=0;it.height=1;});renderComposition();showComposition();};$('item-controls').append(resetLayout);$('wrap').value=wrap;control('wrap',v=>{wrap=v;renderComposition()});$('ribbon').value=ribbon;control('ribbon',v=>{ribbon=v;renderComposition()});}wireMessage();button('share-arrangement',()=>{if(!items.length){status('Add at least one flower first.');return;}share({kind:garden?'garden':'bouquet',items,wrap,ribbon,message,recipient,sender});});}
 function showGrow(){fillPanel('<h2>Watch it bloom</h2><p>Scroll or slide from bud to flower, or water it a little at a time. Tap the flower to make it sway.</p><label for="grow-range">Bloom stage <span id="grow-label"></span></label><input type="range" id="grow-range" min="0" max="100"><div class="studio-row"><button id="water" class="primary">Water +</button><button id="bud">Close bud</button><button id="bloom">Bloom</button></div><p class="hint">A playful deformation of the 3D geometry, not a biological time-lapse. Drag to orbit; scroll or use the slider to grow.</p><hr><button id="to-dedicate">Dedicate this flower</button>');
 setGrowth(growthGoal);control('grow-range',v=>{setGrowth(+v/100);tone(220+Number(v)*3)});button('water',()=>{setGrowth(growthGoal+.2);pulse=.15;tone(523)});button('bud',()=>setGrowth(0));button('bloom',()=>{setGrowth(1);tone(660)});button('to-dedicate',()=>switchMode('dedicate'));}
 function showDedicate(){fillPanel('<h2>For someone special</h2><p>Choose a flower in the catalog. They will open a little bud and reveal your words by making it bloom.</p><p class="meaning" id="gift-flower"></p>'+msgFields()+'<button id="send-flower" class="primary">Create flower link</button><button id="preview-gift">Preview gift</button>');$('gift-flower').textContent=species[selected].name;wireMessage();button('send-flower',()=>share({kind:'flower',id:selected,message,recipient,sender}));button('preview-gift',()=>openGift({kind:'flower',id:selected,message,recipient,sender},true));}
@@ -176,7 +301,7 @@ function saveFile(blob,name){if(!blob)return;let url=URL.createObjectURL(blob),a
 function captureCanvas(target){let w=cv.width,h=cv.height;if(target.width!==w||target.height!==h){target.width=w;target.height=h;}let cx=target.getContext('2d');cx.fillStyle=lights[light].bg;cx.fillRect(0,0,w,h);cx.drawImage(cv,0,0);cx.fillStyle='#f5eada';cx.font=Math.max(16,w*.03)+'px Georgia';cx.fillText('florariuM',w*.04,h*.91);cx.font=Math.max(10,w*.014)+'px system-ui';cx.fillText('built for someone special',w*.04,h*.95);}
 button('studio-photo',()=>{photo=true;status('Capturing your flower…')});
 button('studio-video',()=>{if(video)return;if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){status('Animated wallpaper export is not supported here.');alert('Animated wallpaper export requires a browser with MediaRecorder.');return;}try{let target=document.createElement('canvas');captureCanvas(target);let stream=target.captureStream(24),rec=new MediaRecorder(stream),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{let mime=rec.mimeType||'video/webm';saveFile(new Blob(chunks,{type:mime}),'florariuM-wallpaper.'+(mime.includes('mp4')?'mp4':'webm'));stream.getTracks().forEach(t=>t.stop());video=null;$('studio-video').textContent='Wallpaper';};rec.onerror=()=>{stream.getTracks().forEach(t=>t.stop());video=null;$('studio-video').textContent='Wallpaper';status('Recording failed.');};video={target,rec};rec.start();auto=true;update();$('studio-video').textContent='Recording…';setTimeout(()=>{if(rec.state==='recording')rec.stop()},6000);}catch(e){video=null;status('Recording could not start.');}});
-let studioTime=0;window.florariumStudioTick=(ms)=>{let dt=Math.min(.1,Math.max(0,(ms-studioTime)/1000||.016));studioTime=ms;growth+=(growthGoal-growth)*(1-Math.exp(-dt*4));pulse*=Math.exp(-dt*4);return {growth:(mode==='bouquet'||mode==='garden'||(mode==='gift'&&giftState?.kind==='bouquet'))?1:growth,wind:(wind?.08*Math.sin(ms*.0015):0)+pulse*Math.sin(ms*.012),color:lights[light].color,light:lights[light].dir,composition:mode==='bouquet'||mode==='garden'||(mode==='gift'&&giftState?.kind==='bouquet')};};
+let studioTime=0;window.florariumStudioTick=(ms)=>{let dt=Math.min(.1,Math.max(0,(ms-studioTime)/1000||.016));studioTime=ms;growth+=(growthGoal-growth)*(1-Math.exp(-dt*4));pulse*=Math.exp(-dt*4);return {growth:(mode==='bouquet'||mode==='garden'||(mode==='gift'&&giftState?.kind==='bouquet'))?1:growth,wind:(wind?.08*Math.sin(ms*.0015):0)+pulse*Math.sin(ms*.012),color:lights[light].color,light:lights[light].dir,fit:(mode==='bouquet'||(mode==='gift'&&giftState?.kind==='bouquet'))?bouquetFit:null,composition:mode==='bouquet'||mode==='garden'||(mode==='gift'&&giftState?.kind==='bouquet')};};
 window.florariumStudioCapture=()=>{if(photo){photo=false;let target=document.createElement('canvas');captureCanvas(target);target.toBlob(b=>saveFile(b,'florariuM-photo.png'),'image/png');status('Photo captured.');}if(video)captureCanvas(video.target);};
 readGift();window.addEventListener('hashchange',readGift);
 }
